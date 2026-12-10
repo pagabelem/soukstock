@@ -1,0 +1,25 @@
+# =============================================================================
+#  Partie 10 — Ingress : accès HTTP par nom de domaine
+#  Prérequis : minikube addons enable ingress
+#  Windows : ajouter "127.0.0.1 kubesouk.local" dans
+#            C:\Windows\System32\drivers\etc\hosts  puis lancer  minikube tunnel
+#  Ouvrir : http://kubesouk.local
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubesouk-ingress
+  namespace: kubesouk
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kubesouk.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kubesouk-web
+                port:
+                  number: 80

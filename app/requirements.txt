@@ -1,0 +1,5 @@
+# Dépendances Python de SoukStock
+Flask==3.0.3        # micro-framework web (API + page frontend)
+gunicorn==22.0.0    # serveur WSGI de production utilisé dans le conteneur
+PyMySQL==1.1.1      # client MySQL 100 % Python (pas de compilation nécessaire)
+cryptography==42.0.8 # requis par PyMySQL pour l'authentification MySQL 8 (caching_sha2_password)

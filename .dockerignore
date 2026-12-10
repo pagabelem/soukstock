@@ -1,0 +1,7 @@
+# Fichiers inutiles dans l'image Docker
+k8s/
+scripts/
+*.md
+__pycache__/
+*.pyc
+.git/

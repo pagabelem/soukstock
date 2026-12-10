@@ -1,0 +1,20 @@
+# =============================================================================
+#  Partie 5 — Service : point d'entrée stable + répartition de charge
+#  Le Service sélectionne les pods "app: kubesouk-web" (uniquement ceux
+#  qui sont READY) et répartit les requêtes entre eux.
+#  Accès : minikube service kubesouk-web -n kubesouk --url
+#     ou : kubectl port-forward svc/kubesouk-web 8080:80 -n kubesouk
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubesouk-web
+  namespace: kubesouk
+spec:
+  type: NodePort
+  selector:
+    app: kubesouk-web
+  ports:
+    - port: 80              # port du Service dans le cluster
+      targetPort: 5000      # port du conteneur
+      nodePort: 30080       # port ouvert sur le nœud minikube

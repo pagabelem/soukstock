@@ -1,0 +1,26 @@
+# =============================================================================
+#  Partie 3 — Premier Pod (seul, sans Deployment)
+#  But : montrer qu'un Pod "nu" n'est PAS recréé si on le supprime.
+#  kubectl apply -f k8s/02-premier-pod.yaml
+#  kubectl port-forward pod/premier-pod 8080:5000 -n kubesouk
+#  Sans MySQL, la partie "stock" affichera une erreur : c'est normal ici.
+# =============================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: premier-pod
+  namespace: kubesouk
+  labels:
+    app: premier-pod            # label : sert à sélectionner le pod
+spec:
+  containers:
+    - name: web
+      image: kubesouk:v1        # image construite localement puis chargée dans minikube
+      imagePullPolicy: Never    # ne PAS chercher l'image sur Docker Hub
+      ports:
+        - containerPort: 5000
+      env:
+        - name: POD_NAME        # Downward API : le pod connaît son propre nom
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name

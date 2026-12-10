@@ -1,0 +1,20 @@
+# =============================================================================
+#  Partie 6 — ConfigMap : configuration NON sensible, séparée du code.
+#  Modifier une valeur puis :
+#     kubectl apply -f k8s/03-configmap.yaml
+#     kubectl rollout restart deployment/kubesouk-web -n kubesouk
+#  => le titre / la couleur changent dans le frontend.
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kubesouk-config
+  namespace: kubesouk
+data:
+  APP_TITLE: "SoukStock"
+  THEME_COLOR: "#2B4C9B"                       # bleu zellige (essayez "#B5462E")
+  WELCOME_MESSAGE: "Stock de la coopérative artisanale"
+  DB_HOST: "mysql"                             # nom DNS du Service MySQL
+  DB_PORT: "3306"
+  DB_NAME: "soukstock"
+  DB_USER: "root"

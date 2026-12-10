@@ -1,0 +1,21 @@
+# =============================================================================
+#  Partie 11 — Erreur volontaire n°3 : Pod bloqué en "Pending"
+#  Cause : on demande plus de CPU/mémoire que le nœud minikube n'en possède.
+#  Diagnostic : kubectl describe pod casse-pending -n kubesouk
+#               => "0/1 nodes are available: Insufficient cpu"
+#  Correction : réduire les "requests"
+# =============================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: casse-pending
+  namespace: kubesouk
+spec:
+  containers:
+    - name: web
+      image: kubesouk:v1
+      imagePullPolicy: Never
+      resources:
+        requests:
+          cpu: "64"          # <-- ERREUR VOLONTAIRE : 64 cœurs !
+          memory: 200Gi

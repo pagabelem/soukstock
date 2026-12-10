@@ -1,0 +1,329 @@
+<!doctype html>
+<!--
+=============================================================================
+ Frontend SoukStock — une section par partie du TP.
+ Chaque section indique : la partie du contrôle, ce qu'elle prouve,
+ et la commande kubectl à montrer en parallèle au jury.
+ Les valeurs entre doubles accolades sont injectées par Flask (app.py -> index()).
+=============================================================================
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · {{ version }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ---- Jetons de design ------------------------------------------------
+     --theme vient du ConfigMap (THEME_COLOR) : le changer change la page.
+     --ver change avec la version de l'image (v1 bleu nuit, v2 vert menthe). */
+  :root{
+    --theme: {{ color }};
+    --ver: {{ '#1E7A66' if version == 'v2' else '#18233A' }};
+    --ink:#18233A; --paper:#F3F5F8; --card:#FFFFFF; --muted:#5B6478;
+    --saffron:#D99A1E; --ok:#1E7A66; --ko:#B5462E; --line:#DCE1EA;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --ink:#E8ECF3; --paper:#121826; --card:#1B2334; --muted:#9AA4B8; --line:#2C364B; color-scheme: dark; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+  h1,h2{font-family:"Reem Kufi","Instrument Sans",sans-serif;line-height:1.15;margin:0}
+  code,pre{font-family:ui-monospace,Consolas,monospace;font-size:.85rem}
+  a{color:var(--theme)}
+  button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:.55rem 1rem;cursor:pointer;background:var(--theme);color:#fff}
+  button.ghost{background:transparent;color:var(--theme);border:1.5px solid var(--theme)}
+  button.danger{background:var(--ko)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+  input{font:inherit;padding:.5rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);min-width:0}
+
+  /* ---- Mise en page : rail de navigation + colonne principale --------- */
+  .wrap{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  nav{position:sticky;top:0;height:100vh;padding:1.5rem 1rem;border-right:1px solid var(--line);overflow:auto}
+  nav ol{list-style:none;padding:0;margin:1rem 0 0;counter-reset:p}
+  nav li a{display:block;padding:.35rem .5rem;border-radius:6px;text-decoration:none;color:var(--ink)}
+  nav li a:hover{background:var(--card)}
+  nav small{color:var(--muted)}
+  main{padding:2rem clamp(1rem,4vw,3rem);max-width:980px}
+  @media (max-width:800px){ .wrap{grid-template-columns:1fr} nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)} }
+
+  /* ---- Bandeau principal : le nom du pod est l'élément fort ---------- */
+  .hero{border-left:8px solid var(--theme);padding:1rem 0 1rem 1.25rem;margin-bottom:2.5rem}
+  .hero p{margin:.2rem 0;color:var(--muted)}
+  .pod{font-family:"Reem Kufi",sans-serif;font-size:clamp(1.8rem,5vw,3.2rem);font-weight:700;word-break:break-all;color:var(--theme)}
+  .badge{display:inline-block;background:var(--ver);color:#fff;border-radius:999px;padding:.15rem .7rem;font-weight:600;font-size:.85rem;vertical-align:middle}
+
+  /* ---- Sections du TP ---------------------------------------------- */
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4rem 1.5rem;margin-bottom:1.5rem}
+  .tag{display:inline-block;background:var(--saffron);color:#18233A;font-weight:600;border-radius:4px;padding:.05rem .5rem;font-size:.85rem;margin-bottom:.5rem}
+  .why{color:var(--muted);margin:.4rem 0 1rem;max-width:70ch}
+  .cmd{background:var(--paper);border:1px dashed var(--line);border-radius:6px;padding:.6rem .8rem;margin-top:1rem;overflow-x:auto;white-space:pre}
+  .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1rem;margin:0}
+  dt{color:var(--muted)} dd{margin:0;font-weight:600;word-break:break-all}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{text-align:left;padding:.45rem .4rem;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600}
+  .scroll{overflow-x:auto}
+  .bar{height:22px;background:var(--theme);border-radius:4px;min-width:2px;transition:width .3s}
+  .ok{color:var(--ok);font-weight:600} .ko{color:var(--ko);font-weight:600}
+  .log{max-height:160px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;background:var(--paper);padding:.5rem;border-radius:6px}
+  form.add{display:grid;grid-template-columns:2fr 2fr 1fr 1fr auto;gap:.5rem;margin-bottom:1rem}
+  @media (max-width:640px){ form.add{grid-template-columns:1fr 1fr} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Rail de navigation : l'ordre suit le déroulé officiel du TP -->
+  <nav aria-label="Parties du TP">
+    <h2 style="font-size:1.5rem">{{ title }}</h2>
+    <small>{{ welcome }}</small>
+    <ol>
+      <li><a href="#p34">3-4 · Pods et Deployment</a></li>
+      <li><a href="#p5">5 · Service et répartition</a></li>
+      <li><a href="#p6">6 · ConfigMap et Secret</a></li>
+      <li><a href="#p7">7 · Stockage MySQL + PVC</a></li>
+      <li><a href="#p8">8 · Rolling update</a></li>
+      <li><a href="#p9">9 · Sondes de santé</a></li>
+      <li><a href="#p10">10 · Ingress et HPA</a></li>
+      <li><a href="#p11">11 · CronJob et débogage</a></li>
+    </ol>
+    <p><small>Parties 1-2 (installation, cluster) : voir README.md</small></p>
+  </nav>
+
+  <main>
+    <!-- ================= BANDEAU : quel pod me répond ? ================= -->
+    <header class="hero">
+      <p>Cette page vous a été servie par le pod</p>
+      <div class="pod" id="heroPod">…</div>
+      <p>Image <span class="badge">{{ version }}</span> · namespace <b id="heroNs">…</b></p>
+    </header>
+
+    <!-- ================= PARTIES 3-4 ================= -->
+    <section id="p34">
+      <span class="tag">Parties 3-4 · Pods, namespace, réplicas, auto-réparation</span>
+      <h2>Identité du pod</h2>
+      <p class="why">Ces informations sont injectées par la Downward API. Le bouton arrête le conteneur : Kubernetes le redémarre seul (RESTARTS +1). Supprimer un pod avec kubectl en fait recréer un autre par le ReplicaSet.</p>
+      <dl id="podInfo"></dl>
+      <div class="row" style="margin-top:1rem">
+        <button class="danger" onclick="crash()">Arrêter ce conteneur</button>
+        <span id="crashMsg"></span>
+      </div>
+      <div class="cmd">kubectl get pods -n kubesouk -o wide -w
+kubectl delete pod &lt;nom-du-pod&gt; -n kubesouk
+kubectl scale deployment kubesouk-web --replicas=5 -n kubesouk</div>
+    </section>
+
+    <!-- ================= PARTIE 5 : Service ================= -->
+    <section id="p5">
+      <span class="tag">Partie 5 · Service et répartition de charge</span>
+      <h2>Qui répond à mes requêtes ?</h2>
+      <p class="why">Envoie 30 requêtes au Service. Chaque barre est un pod différent : le Service répartit la charge. Avec un port-forward, tout part vers un seul pod (c'est normal : il cible un pod unique).</p>
+      <div class="row"><button onclick="repartition()">Envoyer 30 requêtes</button><span id="repMsg"></span></div>
+      <div id="repart" style="margin-top:1rem"></div>
+      <div class="cmd">kubectl get svc,endpoints -n kubesouk
+minikube service kubesouk-web -n kubesouk --url</div>
+    </section>
+
+    <!-- ================= PARTIE 6 : ConfigMap + Secret ================= -->
+    <section id="p6">
+      <span class="tag">Partie 6 · ConfigMap et Secret</span>
+      <h2>Configuration externe</h2>
+      <p class="why">Le titre et la couleur de cette page viennent du ConfigMap. Le mot de passe vient du Secret et n'est jamais affiché en entier.</p>
+      <div class="scroll"><table id="cfg"></table></div>
+      <div class="cmd">kubectl edit configmap kubesouk-config -n kubesouk
+kubectl rollout restart deployment/kubesouk-web -n kubesouk</div>
+    </section>
+
+    <!-- ================= PARTIE 7 : PVC + MySQL ================= -->
+    <section id="p7">
+      <span class="tag">Partie 7 · Stockage persistant (PVC + MySQL)</span>
+      <h2>Stock de la coopérative</h2>
+      <p class="why">Ajoutez un produit, supprimez le pod MySQL, attendez qu'il revienne : le produit est toujours là, car les données sont sur le volume persistant.</p>
+      <form class="add" onsubmit="ajouter(event)">
+        <input id="fNom" placeholder="Produit" required aria-label="Produit">
+        <input id="fArt" placeholder="Artisan" required aria-label="Artisan">
+        <input id="fQte" type="number" min="0" placeholder="Qté" required aria-label="Quantité">
+        <input id="fPrix" type="number" min="0" step="0.01" placeholder="Prix MAD" required aria-label="Prix">
+        <button>Ajouter</button>
+      </form>
+      <div id="dbErr" class="ko"></div>
+      <div class="scroll"><table id="prod"></table></div>
+      <div class="cmd">kubectl get pvc,pv -n kubesouk
+kubectl delete pod -l app=mysql -n kubesouk</div>
+    </section>
+
+    <!-- ================= PARTIE 8 : Rolling update ================= -->
+    <section id="p8">
+      <span class="tag">Partie 8 · Rolling update et rollback</span>
+      <h2>Suivi des versions en direct</h2>
+      <p class="why">Lancez la surveillance puis la mise à jour vers v2. Le journal montre les réponses v1 remplacées progressivement par v2, sans aucune erreur. Le rollback fait le chemin inverse.</p>
+      <div class="row"><button id="watchBtn" onclick="toggleWatch()">Surveiller les versions</button><span id="verCount"></span></div>
+      <div class="log" id="verLog" style="margin-top:1rem" aria-live="polite"></div>
+      <div class="cmd">kubectl set image deployment/kubesouk-web web=kubesouk:v2 -n kubesouk
+kubectl rollout status deployment/kubesouk-web -n kubesouk
+kubectl rollout history deployment/kubesouk-web -n kubesouk
+kubectl rollout undo deployment/kubesouk-web -n kubesouk</div>
+    </section>
+
+    <!-- ================= PARTIE 9 : Sondes ================= -->
+    <section id="p9">
+      <span class="tag">Partie 9 · Sondes liveness et readiness</span>
+      <h2>Santé du pod</h2>
+      <p class="why">Readiness vérifie MySQL : si la base tombe, le pod sort du Service sans redémarrer. Le bouton fait échouer la liveness : après 3 échecs, kubelet redémarre le conteneur.</p>
+      <dl id="probes"></dl>
+      <div class="row" style="margin-top:1rem"><button class="danger" onclick="breakLive()">Faire échouer la liveness</button><span id="liveMsg"></span></div>
+      <div class="cmd">kubectl describe pod &lt;nom-du-pod&gt; -n kubesouk   (section Events)
+kubectl scale deployment mysql --replicas=0 -n kubesouk   (readiness KO)</div>
+    </section>
+
+    <!-- ================= PARTIE 10 : Ingress + HPA ================= -->
+    <section id="p10">
+      <span class="tag">Partie 10 · Ingress et autoscaling (HPA)</span>
+      <h2>Accès et montée en charge</h2>
+      <p class="why">Accès actuel détecté :</p>
+      <dl id="acces"></dl>
+      <p class="why">Le bouton charge le CPU de tous les pods joignables pendant 120 s. Le HPA crée des pods supplémentaires quand la moyenne dépasse 50 %.</p>
+      <div class="row"><button onclick="stress()">Charger le CPU 120 s</button><span id="stressMsg"></span></div>
+      <div class="cmd">kubectl get ingress -n kubesouk
+kubectl get hpa -n kubesouk -w
+kubectl top pods -n kubesouk</div>
+    </section>
+
+    <!-- ================= PARTIE 11 : CronJob + débogage ================= -->
+    <section id="p11">
+      <span class="tag">Partie 11 · CronJob et débogage</span>
+      <h2>Rapports d'inventaire automatiques</h2>
+      <p class="why">Chaque minute, le CronJob crée un pod qui calcule l'inventaire et l'écrit ici. La liste se rafraîchit toute seule.</p>
+      <div class="scroll"><table id="rap"></table></div>
+      <h2 style="margin-top:1.5rem;font-size:1.3rem">Erreurs volontaires à diagnostiquer</h2>
+      <div class="scroll"><table>
+        <tr><th>Fichier</th><th>Statut attendu</th><th>Commande de diagnostic</th></tr>
+        <tr><td>debug/01-imagepullbackoff.yaml</td><td>ImagePullBackOff</td><td><code>kubectl describe pod casse-image -n kubesouk</code></td></tr>
+        <tr><td>debug/02-crashloopbackoff.yaml</td><td>CrashLoopBackOff</td><td><code>kubectl logs casse-crash -n kubesouk --previous</code></td></tr>
+        <tr><td>debug/03-pending.yaml</td><td>Pending</td><td><code>kubectl describe pod casse-pending -n kubesouk</code></td></tr>
+      </table></div>
+      <div class="cmd">kubectl get cronjob,jobs -n kubesouk
+kubectl apply -f k8s/debug/
+kubectl get events -n kubesouk --sort-by=.lastTimestamp</div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ===========================================================================
+//  Logique JavaScript : chaque fonction appelle une route de app.py
+// ===========================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dl = obj => Object.entries(obj).map(([k,v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
+const get = url => fetch(url, {cache:"no-store"}).then(r => r.json());
+const post = (url, body={}) => fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}).then(r => r.json());
+
+// ---- Parties 3-4 : identité du pod (rafraîchie toutes les 3 s) -----------
+async function loadInfo(){
+  try{
+    const d = await get("/api/info");
+    $("heroPod").textContent = d.pod; $("heroNs").textContent = d.namespace;
+    $("podInfo").innerHTML = dl({"Nom du pod":esc(d.pod), "IP du pod":esc(d.ip), "Nœud":esc(d.node),
+      "Namespace":esc(d.namespace), "Version":esc(d.version), "Démarré depuis":d.uptime_s+" s", "Requêtes servies":d.requetes});
+  }catch(e){ $("heroPod").textContent = "pod injoignable (redémarrage ?)"; }
+}
+async function crash(){
+  const d = await post("/api/crash");
+  $("crashMsg").textContent = d.message + " Regardez kubectl get pods -w.";
+}
+
+// ---- Partie 5 : répartition sur 30 requêtes ------------------------------
+async function repartition(){
+  $("repMsg").textContent = "Envoi en cours…";
+  const compte = {};
+  for(let i=0;i<30;i++){
+    try{ const d = await get("/api/info?n="+i); compte[d.pod] = (compte[d.pod]||0)+1; }catch(e){}
+  }
+  const max = Math.max(...Object.values(compte));
+  $("repart").innerHTML = Object.entries(compte).map(([pod,n]) =>
+    `<div style="margin:.4rem 0"><small>${esc(pod)} : ${n} requêtes</small><div class="bar" style="width:${n/max*100}%"></div></div>`).join("");
+  $("repMsg").textContent = Object.keys(compte).length + " pod(s) différent(s) ont répondu.";
+}
+
+// ---- Partie 6 : ConfigMap / Secret --------------------------------------
+async function loadConfig(){
+  const d = await get("/api/config");
+  let h = "<tr><th>Clé</th><th>Valeur</th><th>Source</th></tr>";
+  for(const [k,v] of Object.entries(d.configmap)) h += `<tr><td>${k}</td><td>${esc(v)}</td><td>ConfigMap</td></tr>`;
+  h += `<tr><td>DB_PASSWORD</td><td>${esc(d.secret.DB_PASSWORD)} (${d.secret.longueur} car.)</td><td class="ok">Secret</td></tr>`;
+  $("cfg").innerHTML = h;
+}
+
+// ---- Partie 7 : produits MySQL ------------------------------------------
+async function loadProduits(){
+  const r = await fetch("/api/produits", {cache:"no-store"}); const d = await r.json();
+  if(d.erreur){ $("dbErr").textContent = d.erreur + " — vérifiez le pod MySQL (kubectl get pods -n kubesouk)."; $("prod").innerHTML=""; return; }
+  $("dbErr").textContent = "";
+  $("prod").innerHTML = "<tr><th>#</th><th>Produit</th><th>Artisan</th><th>Qté</th><th>Prix</th><th>Créé par le pod</th><th></th></tr>" +
+    d.produits.map(p => `<tr><td>${p.id}</td><td>${esc(p.nom)}</td><td>${esc(p.artisan)}</td><td>${p.quantite}</td><td>${p.prix} MAD</td>
+      <td><small>${esc(p.cree_par_pod)}</small></td><td><button class="ghost" onclick="supprimer(${p.id})">Supprimer</button></td></tr>`).join("");
+}
+async function ajouter(e){
+  e.preventDefault();
+  await post("/api/produits", {nom:$("fNom").value, artisan:$("fArt").value, quantite:$("fQte").value, prix:$("fPrix").value});
+  e.target.reset(); loadProduits();
+}
+async function supprimer(id){ await fetch("/api/produits/"+id, {method:"DELETE"}); loadProduits(); }
+
+// ---- Partie 8 : surveillance des versions (1 requête / 500 ms) ----------
+let watch = null, nbv = {};
+function toggleWatch(){
+  if(watch){ clearInterval(watch); watch=null; $("watchBtn").textContent="Surveiller les versions"; return; }
+  nbv = {}; $("verLog").innerHTML = ""; $("watchBtn").textContent = "Arrêter la surveillance";
+  watch = setInterval(async () => {
+    let ligne;
+    try{ const d = await get("/api/info"); nbv[d.version]=(nbv[d.version]||0)+1;
+         ligne = `${d.heure}  ${d.version}  ${esc(d.pod)}`; }
+    catch(e){ nbv.erreur=(nbv.erreur||0)+1; ligne = `<span class="ko">erreur de requête</span>`; }
+    $("verLog").insertAdjacentHTML("afterbegin", "<div>"+ligne+"</div>");
+    $("verCount").textContent = Object.entries(nbv).map(([k,v])=>`${k} : ${v}`).join("   ");
+  }, 500);
+}
+
+// ---- Partie 9 : sondes ----------------------------------------------------
+async function loadProbes(){
+  const one = async u => { try{ const r = await fetch(u,{cache:"no-store"}); return r.ok; }catch(e){ return false; } };
+  const l = await one("/healthz"), r = await one("/ready");
+  $("probes").innerHTML = dl({"Liveness (/healthz)": l ? '<span class="ok">vivant</span>' : '<span class="ko">en échec</span>',
+                              "Readiness (/ready)": r ? '<span class="ok">prêt (MySQL OK)</span>' : '<span class="ko">pas prêt</span>'});
+}
+async function breakLive(){ const d = await post("/api/break-liveness"); $("liveMsg").textContent = d.message; }
+
+// ---- Partie 10 : accès + stress HPA -------------------------------------
+async function loadAcces(){
+  const d = await get("/api/acces");
+  $("acces").innerHTML = dl({"Adresse": esc(d.host),
+    "Chemin": d.via_ingress ? '<span class="ok">via l\'Ingress (nginx)</span>' : "Service NodePort ou port-forward"});
+}
+async function stress(){
+  // 15 appels : grâce au Service, ils se répartissent sur plusieurs pods
+  const pods = new Set();
+  for(let i=0;i<15;i++){ try{ const d = await post("/api/stress",{secondes:120}); pods.add(d.message.split(" ")[0]); }catch(e){} }
+  $("stressMsg").textContent = `Charge lancée sur ${pods.size} pod(s). Surveillez kubectl get hpa -w.`;
+}
+
+// ---- Partie 11 : rapports du CronJob -------------------------------------
+async function loadRapports(){
+  const d = await get("/api/rapports").catch(()=>({}));
+  if(!d.rapports){ $("rap").innerHTML = "<tr><td>Base injoignable.</td></tr>"; return; }
+  $("rap").innerHTML = d.rapports.length === 0 ? "<tr><td>Aucun rapport : le CronJob tourne-t-il ? (kubectl get cronjob -n kubesouk)</td></tr>" :
+    "<tr><th>Généré le</th><th>Produits</th><th>Pièces</th><th>Valeur</th><th>Pod du Job</th></tr>" +
+    d.rapports.map(r => `<tr><td>${r.genere_le}</td><td>${r.nb_produits}</td><td>${r.total_pieces}</td><td>${r.valeur_stock} MAD</td><td><small>${esc(r.job_pod)}</small></td></tr>`).join("");
+}
+
+// ---- Chargement initial + rafraîchissements périodiques ------------------
+loadInfo(); loadConfig(); loadProduits(); loadProbes(); loadAcces(); loadRapports();
+setInterval(loadInfo, 3000); setInterval(loadProbes, 3000); setInterval(loadRapports, 15000);
+</script>
+</body>
+</html>

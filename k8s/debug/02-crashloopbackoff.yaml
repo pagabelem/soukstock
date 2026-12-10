@@ -1,0 +1,19 @@
+# =============================================================================
+#  Partie 11 — Erreur volontaire n°2 : CrashLoopBackOff
+#  Cause : le programme du conteneur se termine en erreur au démarrage.
+#  Diagnostic : kubectl logs casse-crash -n kubesouk
+#               kubectl logs casse-crash -n kubesouk --previous
+#  Correction : corriger la commande (ou supprimer "command")
+# =============================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: casse-crash
+  namespace: kubesouk
+spec:
+  containers:
+    - name: web
+      image: kubesouk:v1
+      imagePullPolicy: Never
+      # <-- ERREUR VOLONTAIRE : on lance un fichier Python inexistant
+      command: ["python", "fichier_absent.py"]

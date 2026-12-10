@@ -1,0 +1,84 @@
+# =============================================================================
+#  Partie 7 — Stockage persistant : PVC + MySQL + Service
+#  Les données MySQL sont écrites sur le PersistentVolumeClaim : si on
+#  supprime le pod MySQL, le nouveau pod retrouve les produits.
+#  kubectl apply -f k8s/05-mysql.yaml
+# =============================================================================
+
+# --- 1. PersistentVolumeClaim : "je demande 1 Go de disque" ------------------
+#  minikube fournit une StorageClass "standard" qui crée le volume automatiquement
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: kubesouk
+spec:
+  accessModes:
+    - ReadWriteOnce            # monté en lecture/écriture par un seul nœud
+  resources:
+    requests:
+      storage: 1Gi
+---
+# --- 2. Deployment MySQL ----------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: kubesouk
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate             # jamais 2 MySQL en même temps sur le même volume
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD          # mot de passe lu dans le Secret
+              valueFrom:
+                secretKeyRef:
+                  name: kubesouk-secret
+                  key: DB_PASSWORD
+            - name: MYSQL_DATABASE               # base créée au 1er démarrage
+              valueFrom:
+                configMapKeyRef:
+                  name: kubesouk-config
+                  key: DB_NAME
+          volumeMounts:
+            - name: donnees
+              mountPath: /var/lib/mysql          # dossier des données MySQL
+          readinessProbe:                        # prêt quand MySQL répond
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"]
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+      volumes:
+        - name: donnees
+          persistentVolumeClaim:
+            claimName: mysql-pvc                 # lien avec le PVC ci-dessus
+---
+# --- 3. Service interne : nom DNS "mysql" dans le namespace ------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: kubesouk
+spec:
+  type: ClusterIP              # accessible uniquement depuis le cluster
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306

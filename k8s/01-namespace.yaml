@@ -1,0 +1,11 @@
+# =============================================================================
+#  Partie 3 — Namespace
+#  Un namespace isole nos ressources : tout SoukStock vit dans "kubesouk".
+#  kubectl apply -f k8s/01-namespace.yaml
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubesouk
+  labels:
+    projet: soukstock

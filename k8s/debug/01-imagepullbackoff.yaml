@@ -1,0 +1,15 @@
+# =============================================================================
+#  Partie 11 — Erreur volontaire n°1 : ErrImagePull / ImagePullBackOff
+#  Cause : l'image n'existe pas.
+#  Diagnostic : kubectl describe pod casse-image -n kubesouk  (voir "Events")
+#  Correction : mettre une image existante (ex. kubesouk:v1 + imagePullPolicy: Never)
+# =============================================================================
+apiVersion: v1
+kind: Pod
+metadata:
+  name: casse-image
+  namespace: kubesouk
+spec:
+  containers:
+    - name: web
+      image: kubesouk/image-qui-nexiste-pas:9.9   # <-- ERREUR VOLONTAIRE

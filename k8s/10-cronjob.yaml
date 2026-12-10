@@ -1,0 +1,36 @@
+# =============================================================================
+#  Partie 11 — CronJob : tâche planifiée
+#  Toutes les minutes, un Job lance cron_report.py qui écrit un rapport
+#  d'inventaire dans MySQL. Le frontend affiche les derniers rapports.
+#  Observer : kubectl get cronjob,jobs,pods -n kubesouk
+# =============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kubesouk-rapport
+  namespace: kubesouk
+spec:
+  schedule: "*/1 * * * *"              # syntaxe cron : chaque minute
+  concurrencyPolicy: Forbid            # pas deux rapports en même temps
+  successfulJobsHistoryLimit: 3        # garder les 3 derniers Jobs réussis
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1                  # 1 nouvelle tentative en cas d'échec
+      template:
+        spec:
+          restartPolicy: Never         # obligatoire pour un Job (Never ou OnFailure)
+          containers:
+            - name: rapport
+              image: kubesouk:v1       # même image que l'app
+              imagePullPolicy: Never
+              command: ["python", "cron_report.py"]
+              envFrom:
+                - configMapRef:
+                    name: kubesouk-config
+              env:
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: kubesouk-secret
+                      key: DB_PASSWORD

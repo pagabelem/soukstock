@@ -1,0 +1,27 @@
+# =============================================================================
+#  Partie 10 — HorizontalPodAutoscaler
+#  Prérequis : minikube addons enable metrics-server
+#  Si la moyenne CPU des pods dépasse 50 % de leur "request" (100m),
+#  le HPA ajoute des pods (jusqu'à 6). Quand la charge baisse, il en
+#  retire (après ~5 min de stabilisation par défaut).
+#  Observer : kubectl get hpa -n kubesouk -w
+# =============================================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: kubesouk-hpa
+  namespace: kubesouk
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kubesouk-web
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
